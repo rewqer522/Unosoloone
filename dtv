@@ -1,0 +1,534 @@
+local player = game.Players.LocalPlayer
+if not player then return end
+
+local speed = 60
+local jumpPower = 50
+local aimbotEnabled = false
+local flyEnabled = false
+local flySpeed = 30
+local minimized = false
+
+local function setSpeed(newSpeed)
+    local character = player.Character
+    if character then
+        local humanoid = character:FindFirstChild("Humanoid")
+        if humanoid then
+            humanoid.WalkSpeed = newSpeed
+            speed = newSpeed
+        end
+    end
+end
+
+local function setJumpPower(newJumpPower)
+    local character = player.Character
+    if character then
+        local humanoid = character:FindFirstChild("Humanoid")
+        if humanoid then
+            humanoid.JumpPower = newJumpPower
+            jumpPower = newJumpPower
+        end
+    end
+end
+
+local function getClosestPlayer()
+    local character = player.Character
+    if not character then return nil end
+    local rootPart = character:FindFirstChild("HumanoidRootPart")
+    if not rootPart then return nil end
+    
+    local closest = nil
+    local closestDistance = math.huge
+    local mousePos = player:GetMouse().Hit.Position
+    
+    for _, otherPlayer in ipairs(game.Players:GetPlayers()) do
+        if otherPlayer ~= player and otherPlayer.Character then
+            local otherRoot = otherPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if otherRoot then
+                local distance = (otherRoot.Position - mousePos).Magnitude
+                if distance < closestDistance then
+                    closestDistance = distance
+                    closest = otherRoot
+                end
+            end
+        end
+    end
+    return closest
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "Menu"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 400, 0, 350)
+frame.Position = UDim2.new(0.5, -200, 0.5, -175)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.BackgroundTransparency = 0.1
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+frame.Parent = screenGui
+
+local dragBar = Instance.new("Frame")
+dragBar.Size = UDim2.new(1, -30, 0, 25)
+dragBar.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+dragBar.BorderSizePixel = 0
+dragBar.Parent = frame
+
+local dragText = Instance.new("TextLabel")
+dragText.Size = UDim2.new(1, 0, 1, 0)
+dragText.BackgroundTransparency = 1
+dragText.Text = "Menu"
+dragText.TextColor3 = Color3.fromRGB(200, 200, 200)
+dragText.Font = Enum.Font.SourceSansBold
+dragText.TextSize = 16
+dragText.Parent = dragBar
+
+local closeButton = Instance.new("TextButton")
+closeButton.Size = UDim2.new(0, 25, 0, 25)
+closeButton.Position = UDim2.new(1, -25, 0, 0)
+closeButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.Text = "X"
+closeButton.Font = Enum.Font.SourceSansBold
+closeButton.TextSize = 16
+closeButton.BorderSizePixel = 0
+closeButton.Parent = frame
+
+local minimizeButton = Instance.new("TextButton")
+minimizeButton.Size = UDim2.new(0, 25, 0, 25)
+minimizeButton.Position = UDim2.new(1, -50, 0, 0)
+minimizeButton.BackgroundColor3 = Color3.fromRGB(200, 200, 50)
+minimizeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+minimizeButton.Text = "-"
+minimizeButton.Font = Enum.Font.SourceSansBold
+minimizeButton.TextSize = 16
+minimizeButton.BorderSizePixel = 0
+minimizeButton.Parent = frame
+
+local minimizedButton = Instance.new("TextButton")
+minimizedButton.Size = UDim2.new(0, 50, 0, 50)
+minimizedButton.Position = UDim2.new(0, 10, 0, 10)
+minimizedButton.BackgroundColor3 = Color3.fromRGB(70, 130, 200)
+minimizedButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+minimizedButton.Text = "M"
+minimizedButton.Font = Enum.Font.SourceSansBold
+minimizedButton.TextSize = 24
+minimizedButton.BorderSizePixel = 0
+minimizedButton.Visible = false
+minimizedButton.Parent = screenGui
+
+local tabFrame = Instance.new("Frame")
+tabFrame.Size = UDim2.new(0, 60, 1, -25)
+tabFrame.Position = UDim2.new(0, 0, 0, 25)
+tabFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+tabFrame.BorderSizePixel = 0
+tabFrame.Parent = frame
+
+local tab1 = Instance.new("TextButton")
+tab1.Size = UDim2.new(1, 0, 0, 40)
+tab1.Position = UDim2.new(0, 0, 0, 0)
+tab1.BackgroundColor3 = Color3.fromRGB(70, 130, 200)
+tab1.TextColor3 = Color3.fromRGB(255, 255, 255)
+tab1.Text = "S"
+tab1.Font = Enum.Font.SourceSansBold
+tab1.TextSize = 20
+tab1.BorderSizePixel = 0
+tab1.Parent = tabFrame
+
+local tab2 = Instance.new("TextButton")
+tab2.Size = UDim2.new(1, 0, 0, 40)
+tab2.Position = UDim2.new(0, 0, 0, 40)
+tab2.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+tab2.TextColor3 = Color3.fromRGB(255, 255, 255)
+tab2.Text = "J"
+tab2.Font = Enum.Font.SourceSansBold
+tab2.TextSize = 20
+tab2.BorderSizePixel = 0
+tab2.Parent = tabFrame
+
+local tab3 = Instance.new("TextButton")
+tab3.Size = UDim2.new(1, 0, 0, 40)
+tab3.Position = UDim2.new(0, 0, 0, 80)
+tab3.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+tab3.TextColor3 = Color3.fromRGB(255, 255, 255)
+tab3.Text = "A"
+tab3.Font = Enum.Font.SourceSansBold
+tab3.TextSize = 20
+tab3.BorderSizePixel = 0
+tab3.Parent = tabFrame
+
+local tab4 = Instance.new("TextButton")
+tab4.Size = UDim2.new(1, 0, 0, 40)
+tab4.Position = UDim2.new(0, 0, 0, 120)
+tab4.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+tab4.TextColor3 = Color3.fromRGB(255, 255, 255)
+tab4.Text = "F"
+tab4.Font = Enum.Font.SourceSansBold
+tab4.TextSize = 20
+tab4.BorderSizePixel = 0
+tab4.Parent = tabFrame
+
+local contentFrame = Instance.new("Frame")
+contentFrame.Size = UDim2.new(1, -70, 1, -35)
+contentFrame.Position = UDim2.new(0, 65, 0, 30)
+contentFrame.BackgroundTransparency = 1
+contentFrame.Parent = frame
+
+local speedFrame = Instance.new("Frame")
+speedFrame.Size = UDim2.new(1, 0, 1, 0)
+speedFrame.BackgroundTransparency = 1
+speedFrame.Visible = true
+speedFrame.Parent = contentFrame
+
+local speedBox = Instance.new("TextBox")
+speedBox.Size = UDim2.new(1, -20, 0, 30)
+speedBox.Position = UDim2.new(0, 10, 0, 10)
+speedBox.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+speedBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedBox.PlaceholderText = "Speed"
+speedBox.PlaceholderColor3 = Color3.fromRGB(150, 150, 150)
+speedBox.Text = "60"
+speedBox.Font = Enum.Font.SourceSans
+speedBox.TextSize = 18
+speedBox.ClearTextOnFocus = false
+speedBox.Parent = speedFrame
+
+local speedApply = Instance.new("TextButton")
+speedApply.Size = UDim2.new(1, -20, 0, 30)
+speedApply.Position = UDim2.new(0, 10, 0, 50)
+speedApply.BackgroundColor3 = Color3.fromRGB(70, 130, 200)
+speedApply.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedApply.Text = "Apply"
+speedApply.Font = Enum.Font.SourceSansBold
+speedApply.TextSize = 18
+speedApply.Parent = speedFrame
+
+local speedPreset1 = Instance.new("TextButton")
+speedPreset1.Size = UDim2.new(0.5, -15, 0, 30)
+speedPreset1.Position = UDim2.new(0, 10, 0, 90)
+speedPreset1.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+speedPreset1.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedPreset1.Text = "60"
+speedPreset1.Font = Enum.Font.SourceSans
+speedPreset1.TextSize = 18
+speedPreset1.Parent = speedFrame
+
+local speedPreset2 = Instance.new("TextButton")
+speedPreset2.Size = UDim2.new(0.5, -15, 0, 30)
+speedPreset2.Position = UDim2.new(0.5, 5, 0, 90)
+speedPreset2.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+speedPreset2.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedPreset2.Text = "150"
+speedPreset2.Font = Enum.Font.SourceSans
+speedPreset2.TextSize = 18
+speedPreset2.Parent = speedFrame
+
+local jumpFrame = Instance.new("Frame")
+jumpFrame.Size = UDim2.new(1, 0, 1, 0)
+jumpFrame.BackgroundTransparency = 1
+jumpFrame.Visible = false
+jumpFrame.Parent = contentFrame
+
+local jumpBox = Instance.new("TextBox")
+jumpBox.Size = UDim2.new(1, -20, 0, 30)
+jumpBox.Position = UDim2.new(0, 10, 0, 10)
+jumpBox.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+jumpBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+jumpBox.PlaceholderText = "Jump Power"
+jumpBox.PlaceholderColor3 = Color3.fromRGB(150, 150, 150)
+jumpBox.Text = "50"
+jumpBox.Font = Enum.Font.SourceSans
+jumpBox.TextSize = 18
+jumpBox.ClearTextOnFocus = false
+jumpBox.Parent = jumpFrame
+
+local jumpApply = Instance.new("TextButton")
+jumpApply.Size = UDim2.new(1, -20, 0, 30)
+jumpApply.Position = UDim2.new(0, 10, 0, 50)
+jumpApply.BackgroundColor3 = Color3.fromRGB(70, 130, 200)
+jumpApply.TextColor3 = Color3.fromRGB(255, 255, 255)
+jumpApply.Text = "Apply"
+jumpApply.Font = Enum.Font.SourceSansBold
+jumpApply.TextSize = 18
+jumpApply.Parent = jumpFrame
+
+local jumpPreset1 = Instance.new("TextButton")
+jumpPreset1.Size = UDim2.new(0.5, -15, 0, 30)
+jumpPreset1.Position = UDim2.new(0, 10, 0, 90)
+jumpPreset1.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+jumpPreset1.TextColor3 = Color3.fromRGB(255, 255, 255)
+jumpPreset1.Text = "50"
+jumpPreset1.Font = Enum.Font.SourceSans
+jumpPreset1.TextSize = 18
+jumpPreset1.Parent = jumpFrame
+
+local jumpPreset2 = Instance.new("TextButton")
+jumpPreset2.Size = UDim2.new(0.5, -15, 0, 30)
+jumpPreset2.Position = UDim2.new(0.5, 5, 0, 90)
+jumpPreset2.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+jumpPreset2.TextColor3 = Color3.fromRGB(255, 255, 255)
+jumpPreset2.Text = "100"
+jumpPreset2.Font = Enum.Font.SourceSans
+jumpPreset2.TextSize = 18
+jumpPreset2.Parent = jumpFrame
+
+local aimbotFrame = Instance.new("Frame")
+aimbotFrame.Size = UDim2.new(1, 0, 1, 0)
+aimbotFrame.BackgroundTransparency = 1
+aimbotFrame.Visible = false
+aimbotFrame.Parent = contentFrame
+
+local aimbotToggle = Instance.new("TextButton")
+aimbotToggle.Size = UDim2.new(1, -20, 0, 40)
+aimbotToggle.Position = UDim2.new(0, 10, 0, 10)
+aimbotToggle.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+aimbotToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+aimbotToggle.Text = "Aimbot: OFF"
+aimbotToggle.Font = Enum.Font.SourceSansBold
+aimbotToggle.TextSize = 18
+aimbotToggle.Parent = aimbotFrame
+
+local aimbotStatus = Instance.new("TextLabel")
+aimbotStatus.Size = UDim2.new(1, -20, 0, 30)
+aimbotStatus.Position = UDim2.new(0, 10, 0, 60)
+aimbotStatus.BackgroundTransparency = 1
+aimbotStatus.TextColor3 = Color3.fromRGB(200, 200, 200)
+aimbotStatus.Text = "Target: None"
+aimbotStatus.Font = Enum.Font.SourceSans
+aimbotStatus.TextSize = 16
+aimbotStatus.Parent = aimbotFrame
+
+local flyFrame = Instance.new("Frame")
+flyFrame.Size = UDim2.new(1, 0, 1, 0)
+flyFrame.BackgroundTransparency = 1
+flyFrame.Visible = false
+flyFrame.Parent = contentFrame
+
+local flyToggle = Instance.new("TextButton")
+flyToggle.Size = UDim2.new(1, -20, 0, 40)
+flyToggle.Position = UDim2.new(0, 10, 0, 10)
+flyToggle.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+flyToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+flyToggle.Text = "Fly: OFF"
+flyToggle.Font = Enum.Font.SourceSansBold
+flyToggle.TextSize = 18
+flyToggle.Parent = flyFrame
+
+local flySpeedBox = Instance.new("TextBox")
+flySpeedBox.Size = UDim2.new(1, -20, 0, 30)
+flySpeedBox.Position = UDim2.new(0, 10, 0, 60)
+flySpeedBox.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+flySpeedBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+flySpeedBox.PlaceholderText = "Fly Speed"
+flySpeedBox.PlaceholderColor3 = Color3.fromRGB(150, 150, 150)
+flySpeedBox.Text = "30"
+flySpeedBox.Font = Enum.Font.SourceSans
+flySpeedBox.TextSize = 18
+flySpeedBox.ClearTextOnFocus = false
+flySpeedBox.Parent = flyFrame
+
+local flyApply = Instance.new("TextButton")
+flyApply.Size = UDim2.new(1, -20, 0, 30)
+flyApply.Position = UDim2.new(0, 10, 0, 100)
+flyApply.BackgroundColor3 = Color3.fromRGB(70, 130, 200)
+flyApply.TextColor3 = Color3.fromRGB(255, 255, 255)
+flyApply.Text = "Set Speed"
+flyApply.Font = Enum.Font.SourceSansBold
+flyApply.TextSize = 18
+flyApply.Parent = flyFrame
+
+local flyStatus = Instance.new("TextLabel")
+flyStatus.Size = UDim2.new(1, -20, 0, 30)
+flyStatus.Position = UDim2.new(0, 10, 0, 140)
+flyStatus.BackgroundTransparency = 1
+flyStatus.TextColor3 = Color3.fromRGB(200, 200, 200)
+flyStatus.Text = "Status: Ground"
+flyStatus.Font = Enum.Font.SourceSans
+flyStatus.TextSize = 16
+flyStatus.Parent = flyFrame
+
+local bodyVelocity = nil
+
+local function toggleFly()
+    local character = player.Character
+    if not character then return end
+    
+    local rootPart = character:FindFirstChild("HumanoidRootPart")
+    if not rootPart then return end
+    
+    if flyEnabled then
+        if bodyVelocity then
+            bodyVelocity:Destroy()
+            bodyVelocity = nil
+        end
+        flyStatus.Text = "Status: Ground"
+    else
+        bodyVelocity = Instance.new("BodyVelocity")
+        bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+        bodyVelocity.MaxForce = Vector3.new(4000, 4000, 4000)
+        bodyVelocity.Parent = rootPart
+        flyStatus.Text = "Status: Flying"
+    end
+end
+
+minimizeButton.MouseButton1Click:Connect(function()
+    minimized = true
+    frame.Visible = false
+    minimizedButton.Visible = true
+end)
+
+minimizedButton.MouseButton1Click:Connect(function()
+    minimized = false
+    frame.Visible = true
+    minimizedButton.Visible = false
+end)
+
+tab1.MouseButton1Click:Connect(function()
+    tab1.BackgroundColor3 = Color3.fromRGB(70, 130, 200)
+    tab2.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    tab3.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    tab4.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    speedFrame.Visible = true
+    jumpFrame.Visible = false
+    aimbotFrame.Visible = false
+    flyFrame.Visible = false
+end)
+
+tab2.MouseButton1Click:Connect(function()
+    tab1.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    tab2.BackgroundColor3 = Color3.fromRGB(70, 130, 200)
+    tab3.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    tab4.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    speedFrame.Visible = false
+    jumpFrame.Visible = true
+    aimbotFrame.Visible = false
+    flyFrame.Visible = false
+end)
+
+tab3.MouseButton1Click:Connect(function()
+    tab1.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    tab2.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    tab3.BackgroundColor3 = Color3.fromRGB(70, 130, 200)
+    tab4.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    speedFrame.Visible = false
+    jumpFrame.Visible = false
+    aimbotFrame.Visible = true
+    flyFrame.Visible = false
+end)
+
+tab4.MouseButton1Click:Connect(function()
+    tab1.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    tab2.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    tab3.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    tab4.BackgroundColor3 = Color3.fromRGB(70, 130, 200)
+    speedFrame.Visible = false
+    jumpFrame.Visible = false
+    aimbotFrame.Visible = false
+    flyFrame.Visible = true
+end)
+
+speedApply.MouseButton1Click:Connect(function()
+    local newSpeed = tonumber(speedBox.Text)
+    if newSpeed and newSpeed > 0 then
+        setSpeed(newSpeed)
+    end
+end)
+
+speedPreset1.MouseButton1Click:Connect(function()
+    setSpeed(60)
+    speedBox.Text = "60"
+end)
+
+speedPreset2.MouseButton1Click:Connect(function()
+    setSpeed(150)
+    speedBox.Text = "150"
+end)
+
+jumpApply.MouseButton1Click:Connect(function()
+    local newJump = tonumber(jumpBox.Text)
+    if newJump and newJump > 0 then
+        setJumpPower(newJump)
+    end
+end)
+
+jumpPreset1.MouseButton1Click:Connect(function()
+    setJumpPower(50)
+    jumpBox.Text = "50"
+end)
+
+jumpPreset2.MouseButton1Click:Connect(function()
+    setJumpPower(100)
+    jumpBox.Text = "100"
+end)
+
+aimbotToggle.MouseButton1Click:Connect(function()
+    aimbotEnabled = not aimbotEnabled
+    if aimbotEnabled then
+        aimbotToggle.Text = "Aimbot: ON"
+        aimbotToggle.BackgroundColor3 = Color3.fromRGB(70, 130, 200)
+    else
+        aimbotToggle.Text = "Aimbot: OFF"
+        aimbotToggle.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+        aimbotStatus.Text = "Target: None"
+    end
+end)
+
+flyToggle.MouseButton1Click:Connect(function()
+    flyEnabled = not flyEnabled
+    if flyEnabled then
+        flyToggle.Text = "Fly: ON"
+        flyToggle.BackgroundColor3 = Color3.fromRGB(70, 130, 200)
+    else
+        flyToggle.Text = "Fly: OFF"
+        flyToggle.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    end
+    toggleFly()
+end)
+
+flyApply.MouseButton1Click:Connect(function()
+    local newSpeed = tonumber(flySpeedBox.Text)
+    if newSpeed and newSpeed > 0 then
+        flySpeed = newSpeed
+    end
+end)
+
+game:GetService("RunService").RenderStepped:Connect(function()
+    if aimbotEnabled then
+        local target = getClosestPlayer()
+        if target then
+            aimbotStatus.Text = "Target: " .. target.Parent.Name
+            local camera = workspace.CurrentCamera
+            camera.CFrame = CFrame.new(camera.CFrame.Position, target.Position)
+        else
+            aimbotStatus.Text = "Target: None"
+        end
+    end
+    
+    if flyEnabled and bodyVelocity then
+        local moveDirection = Vector3.new(0, 0, 0)
+        
+        if player:GetMouse().Target then
+            local camera = workspace.CurrentCamera
+            local direction = (player:GetMouse().Hit.Position - camera.CFrame.Position).Unit
+            moveDirection = direction * flySpeed
+        end
+        
+        bodyVelocity.Velocity = moveDirection
+    end
+end)
+
+player.CharacterAdded:Connect(function(character)
+    local humanoid = character:WaitForChild("Humanoid")
+    humanoid.WalkSpeed = speed
+    humanoid.JumpPower = jumpPower
+end)
+
+if player.Character then
+    local humanoid = player.Character:FindFirstChild("Humanoid")
+    if humanoid then
+        humanoid.WalkSpeed = speed
+        humanoid.JumpPower = jumpPower
+    end
+end
